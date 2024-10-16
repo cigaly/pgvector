@@ -58,6 +58,13 @@ CREATE FUNCTION binary_quantize(vector) RETURNS bit
 CREATE FUNCTION subvector(vector, int, int) RETURNS vector
 	AS 'MODULE_PATHNAME' LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
 
+CREATE FUNCTION multiply_by_scalar(real, vector) RETURNS vector
+	AS 'MODULE_PATHNAME' LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
+
+CREATE FUNCTION divide_by_scalar(vector, real) RETURNS vector
+	AS 'MODULE_PATHNAME' LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
+
+
 -- vector private functions
 
 CREATE FUNCTION vector_add(vector, vector) RETURNS vector
@@ -203,6 +210,14 @@ CREATE OPERATOR - (
 CREATE OPERATOR * (
 	LEFTARG = vector, RIGHTARG = vector, PROCEDURE = vector_mul,
 	COMMUTATOR = *
+);
+
+CREATE OPERATOR * (
+	LEFTARG = real, RIGHTARG = vector, PROCEDURE = multiply_by_scalar
+);
+
+CREATE OPERATOR / (
+	LEFTARG = vector, RIGHTARG = real, PROCEDURE = divide_by_scalar
 );
 
 CREATE OPERATOR || (
@@ -388,6 +403,12 @@ CREATE FUNCTION binary_quantize(halfvec) RETURNS bit
 CREATE FUNCTION subvector(halfvec, int, int) RETURNS halfvec
 	AS 'MODULE_PATHNAME', 'halfvec_subvector' LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
 
+CREATE FUNCTION halfvec_multiply_by_scalar(real, halfvec) RETURNS halfvec
+	AS 'MODULE_PATHNAME', 'halfvec_multiply_by_scalar' LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
+
+CREATE FUNCTION halfvec_divide_by_scalar(halfvec, real) RETURNS halfvec
+	AS 'MODULE_PATHNAME', 'halfvec_divide_by_scalar' LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
+
 -- halfvec private functions
 
 CREATE FUNCTION halfvec_add(halfvec, halfvec) RETURNS halfvec
@@ -545,6 +566,14 @@ CREATE OPERATOR - (
 CREATE OPERATOR * (
 	LEFTARG = halfvec, RIGHTARG = halfvec, PROCEDURE = halfvec_mul,
 	COMMUTATOR = *
+);
+
+CREATE OPERATOR * (
+	LEFTARG = real, RIGHTARG = halfvec, PROCEDURE = halfvec_multiply_by_scalar
+);
+
+CREATE OPERATOR / (
+	LEFTARG = halfvec, RIGHTARG = real, PROCEDURE = halfvec_divide_by_scalar
 );
 
 CREATE OPERATOR || (

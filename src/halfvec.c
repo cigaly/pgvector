@@ -868,6 +868,85 @@ halfvec_mul(PG_FUNCTION_ARGS)
 }
 
 /*
+ * Multiply vector by a scalar
+ */
+FUNCTION_PREFIX PG_FUNCTION_INFO_V1(halfvec_multiply_by_scalar);
+Datum
+halfvec_multiply_by_scalar(PG_FUNCTION_ARGS)
+{
+	half		scalar = Float4ToHalfUnchecked(PG_GETARG_FLOAT4(0));
+	HalfVector *a = PG_GETARG_HALFVEC_P(1);
+	half	   *ax = a->x;
+	HalfVector *result;
+	half	   *rx;
+
+	result = InitHalfVector(a->dim);
+	rx = result->x;
+
+	/* Auto-vectorized */
+	for (int i = 0; i < a->dim; i++)
+	{
+#ifdef FLT16_SUPPORT
+		rx[i] = scalar * ax[i];
+#else
+		rx[i] = Float4ToHalfUnchecked(HalfToFloat4(scalar) * HalfToFloat4(ax[i]));
+#endif
+	}
+
+	/* Check for overflow and underflow */
+	for (int i = 0, imax = a->dim; i < imax; i++)
+	{
+		if (HalfIsInf(rx[i]))
+			float_overflow_error();
+
+		if (HalfIsZero(rx[i]) && !(HalfIsZero(ax[i]) || HalfIsZero(scalar)))
+			float_underflow_error();
+	}
+
+	PG_RETURN_POINTER(result);
+}
+
+/*
+ * Divide vector by a scalar
+ */
+FUNCTION_PREFIX PG_FUNCTION_INFO_V1(halfvec_divide_by_scalar);
+Datum
+halfvec_divide_by_scalar(PG_FUNCTION_ARGS)
+{
+	half		scalar = Float4ToHalfUnchecked(PG_GETARG_FLOAT4(1));
+	HalfVector *a = PG_GETARG_HALFVEC_P(0);
+	half	   *ax = a->x;
+	HalfVector *result;
+	half	   *rx;
+
+	if (HalfIsZero(scalar))
+		float_overflow_error();
+
+	result = InitHalfVector(a->dim);
+	rx = result->x;
+
+	/* Auto-vectorized */
+	for (int i = 0; i < a->dim; i++)
+	{
+#ifdef FLT16_SUPPORT
+		rx[i] = ax[i] / scalar;
+#else
+		rx[i] = Float4ToHalfUnchecked(HalfToFloat4(ax[i]) / HalfToFloat4(scalar));
+#endif
+
+	}
+
+	/* Check for overflow and underflow */
+	for (int i = 0, imax = a->dim; i < imax; i++)
+	{
+		if (HalfIsInf(rx[i]))
+			float_overflow_error();
+	}
+
+	PG_RETURN_POINTER(result);
+}
+
+/*
  * Concatenate half vectors
  */
 FUNCTION_PREFIX PG_FUNCTION_INFO_V1(halfvec_concat);

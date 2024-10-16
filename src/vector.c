@@ -21,6 +21,7 @@
 #include "utils/lsyscache.h"
 #include "utils/varbit.h"
 #include "vector.h"
+#include "utils/elog.h"
 
 #if PG_VERSION_NUM >= 160000
 #include "varatt.h"
@@ -903,6 +904,75 @@ vector_mul(PG_FUNCTION_ARGS)
 			float_overflow_error();
 
 		if (rx[i] == 0 && !(ax[i] == 0 || bx[i] == 0))
+			float_underflow_error();
+	}
+
+	PG_RETURN_POINTER(result);
+}
+
+/*
+ * Multiply vector by a scalar
+ */
+FUNCTION_PREFIX PG_FUNCTION_INFO_V1(multiply_by_scalar);
+Datum
+multiply_by_scalar(PG_FUNCTION_ARGS)
+{
+	float		scalar = PG_GETARG_FLOAT4(0);
+	Vector	   *a = PG_GETARG_VECTOR_P(1);
+	float	   *ax = a->x;
+	Vector	   *result;
+	float	   *rx;
+
+	result = InitVector(a->dim);
+	rx = result->x;
+
+	/* Auto-vectorized */
+	for (int i = 0; i < a->dim; i++)
+		rx[i] = scalar * ax[i];
+
+	/* Check for overflow and underflow */
+	for (int i = 0, imax = a->dim; i < imax; i++)
+	{
+		if (isinf(rx[i]))
+			float_overflow_error();
+
+		if (rx[i] == 0 && !(ax[i] == 0 || scalar == 0))
+			float_underflow_error();
+	}
+
+	PG_RETURN_POINTER(result);
+}
+
+/*
+ * Divide vector by a scalar
+ */
+FUNCTION_PREFIX PG_FUNCTION_INFO_V1(divide_by_scalar);
+Datum
+divide_by_scalar(PG_FUNCTION_ARGS)
+{
+	float		scalar = PG_GETARG_FLOAT4(1);
+	Vector	   *a = PG_GETARG_VECTOR_P(0);
+	float	   *ax = a->x;
+	Vector	   *result;
+	float	   *rx;
+
+	if (scalar == 0)
+		float_overflow_error();
+
+	result = InitVector(a->dim);
+	rx = result->x;
+
+	/* Auto-vectorized */
+	for (int i = 0; i < a->dim; i++)
+		rx[i] = ax[i] / scalar;
+
+	/* Check for overflow and underflow */
+	for (int i = 0, imax = a->dim; i < imax; i++)
+	{
+		if (isinf(rx[i]))
+			float_overflow_error();
+
+		if (rx[i] == 0 && !(ax[i] == 0 || scalar == 0))
 			float_underflow_error();
 	}
 
